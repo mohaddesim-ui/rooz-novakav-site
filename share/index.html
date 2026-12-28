@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Shared dates · Rooz Calendar</title>
+<style>*{box-sizing:border-box}body{margin:0;font:16px/1.7 Segoe UI,Tahoma,sans-serif;color:#eaf6fa;background:radial-gradient(ellipse at top,#153f42,#101820 65%);min-height:100vh;padding:9vh 5vw}main{max-width:580px;margin:auto;border:1px solid #ffffff20;border-radius:26px;background:#14222d;padding:clamp(18px,5vw,38px)}b{color:#66ddc7;letter-spacing:.08em}h1{line-height:1.4;margin:14px 0}article{border-top:1px solid #ffffff22;padding:15px 0;overflow-wrap:anywhere}small,p{color:#b8cad6}button{background:#66ddc7;color:#0c2531;padding:13px 22px;border-radius:12px;border:none;font:inherit;font-weight:700;cursor:pointer;width:100%}</style>
+<main><b>✓　ROOZ CALENDAR</b><h1></h1><section></section><p></p><button hidden></button></main>
+<script>
+'use strict'
+const fa=navigator.language.startsWith('fa'),t=(a,b)=>fa?a:b,el=k=>document.querySelector(k)
+if(fa){document.documentElement.dir='rtl';document.documentElement.lang='fa'}
+const utf=new TextEncoder(),stamp=d=>new Date(d).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+function line(s){let out='',n=0;for(let c of s){let bytes=utf.encode(c).length;if(n+bytes>75){out+='\r\n ';n=1}out+=c;n+=bytes}return out}
+function render(){
+ let raw=location.hash.slice(1)
+ if(!raw||raw.length>6400)throw Error()
+ let data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))
+ if(!Array.isArray(data)||!data.length||data.length>30)throw Error()
+ let rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Novakav//Rooz//EN'],list=document.createDocumentFragment()
+ for(let item of data){
+  if(!Array.isArray(item)||item.length!==4)throw Error()
+  let [id,title,start,minutes]=item
+  if(typeof title!=='string'||!title.trim()||title.length>250||/[\x00-\x1f\x7f]/.test(title)||typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)||!Number.isSafeInteger(start)||start< -5000000000000||start>6000000000000||!Number.isInteger(minutes)||minutes<1||minutes>1440)throw Error()
+  let node=document.createElement('article'),name=document.createElement('div'),date=document.createElement('small')
+  name.dir='auto';name.textContent=title;date.textContent=new Date(start).toLocaleString()+' · '+minutes+' min';node.append(name,date);list.append(node)
+  rows.push('BEGIN:VEVENT','UID:'+id+'@rooz.novakav.com','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(start),'DTEND:'+stamp(start+minutes*60000),'SUMMARY:'+title.replace(/[\\,;]/g,c=>'\\'+c),'END:VEVENT')
+ }
+ rows.push('END:VCALENDAR')
+ el('h1').textContent=t('برنامهٔ اشتراکی','Shared events')
+ el('section').append(list)
+ el('p').textContent=t('زمان‌ها به وقت دستگاه شماست. پیش از ورود، رویدادها را بررسی کنید. این نسخه یک‌باره است و همهٔ دارندگان لینک آن را می‌بینند.','Times are local to your device. Review before importing. This is a one-time copy visible to anyone with the link.')
+ let b=el('button');b.hidden=false;b.textContent=t('دریافت فایل تقویم','Download calendar')+' · ICS'
+ b.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(line).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));a.download='Rooz.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+}
+try{render()}catch{el('h1').textContent=t('لینک کامل را باز کنید','Open the complete link');el('p').textContent=t('لینک ناقص یا نامعتبر است.','This link is missing its event data or is invalid.')}
+window.addEventListener('hashchange',()=>location.reload())
+</script></html>
